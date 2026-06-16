@@ -92,3 +92,7 @@ The React application will be available at `http://localhost:5173` (or the port 
 **Thummala Khalida**
 
 Frontend Developer – MediScribe
+
+**Gowthami Kanchi**
+
+Backend Developer – MediScribe

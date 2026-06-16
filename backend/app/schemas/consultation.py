@@ -3,7 +3,16 @@ from typing import Optional
 from datetime import datetime
 from decimal import Decimal
 
+class ConsultationResponse(BaseModel):
+    consultation_id: str
+    patient_id: str
+    consultation_type: str
+    chief_complaint: str | None
+    scheduled_at: datetime | None
+    status: str
 
+    class Config:
+        from_attributes = True
 class ConsultationBase(BaseModel):
     patient_id: str
     consultation_type: str

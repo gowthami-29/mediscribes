@@ -4,8 +4,7 @@ from app.core.config import settings
 
 OPENAI_API_KEY = settings.OPENAI_API_KEY
 ENDPOINT = settings.ENDPOINT
-print("OPENAI_API_KEY:", OPENAI_API_KEY)
-print("ENDPOINT:", ENDPOINT)
+
 
 def generate_soap(text: str):
 
@@ -45,7 +44,7 @@ def generate_soap(text: str):
             }
         ],
         "temperature": 0.2,
-        "max_tokens": 800
+        "max_completion_tokens": 800
     }
 
     try:
@@ -151,7 +150,7 @@ def compare_medical_reports(
             }
         ],
         "temperature": 0.2,
-        "max_tokens": 600
+        "max_completion_tokens": 600
     }
 
     try:
@@ -238,7 +237,7 @@ def check_drug_interactions(medications: list):
             }
         ],
         "temperature": 0.2,
-        "max_tokens": 500
+        "max_completion_tokens": 500
     }
 
     try:

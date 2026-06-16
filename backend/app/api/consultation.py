@@ -11,7 +11,8 @@ from app.models.report import Report
 from app.schemas.consultation import (
     ConsultationCreate,
     ConsultationEnd,
-    AudioMetadata
+    AudioMetadata,
+    ConsultationResponse
 )
 from app.core.deps import get_current_user
 from app.core.roles import require_role
@@ -34,16 +35,22 @@ def list_consultations(
     return ConsultationService.get_consultations(db, current_user.organization_id)
 
 # CREATE CONSULTATION
-@router.post("")
+
+@router.post(
+    "",
+    response_model=ConsultationResponse
+)
 def create_consultation(
     data: ConsultationCreate,
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user)
 ):
     return ConsultationService.create_consultation(
-        db, data, current_user.user_id, current_user.organization_id
+        db,
+        data,
+        current_user.user_id,
+        current_user.organization_id
     )
-
 # GET SINGLE CONSULTATION
 @router.get("/{consultation_id}")
 def get_consultation(
@@ -174,23 +181,23 @@ def generate_soap_endpoint(
         return str(val) if val is not None else ""
 
     report = Report(
-        consultation_id=consultation_id,
-        patient_id=consultation.patient_id,
-        user_id=current_user.user_id,
-        organization_id=current_user.organization_id,
+    consultation_id=consultation_id,
+    patient_id=consultation.patient_id,
+    user_id=current_user.user_id,
+    organization_id=current_user.organization_id,
 
-        subjective=stringify(soap.get("subjective")),
-        objective=stringify(soap.get("objective")),
-        assessment=stringify(soap.get("assessment")),
-        plan=stringify(soap.get("plan")),
+    subjective=stringify(soap.get("subjective")),
+    objective=stringify(soap.get("objective")),
+    assessment=stringify(soap.get("assessment")),
+    plan=stringify(soap.get("plan")),
 
-        medications=soap.get("medications", []),
-        key_entities={"interactions": interactions},
-        follow_up_needed=soap.get("follow_up_needed", False),
-        follow_up_days=soap.get("follow_up_days"),
+    medications=soap.get("medications", []),
 
-        status="draft"
-    )
+    follow_up_needed=soap.get("follow_up_needed", False),
+    follow_up_days=soap.get("follow_up_days"),
+
+    status="draft"
+)
 
 
     db.add(report)
@@ -237,13 +244,25 @@ def approve_consultation_report(
     db: Session = Depends(get_db),
     current_user=Depends(require_role(["admin", "practitioner"]))
 ):
-    report = db.query(Report).filter(Report.consultation_id == consultation_id).first()
+    report = db.query(Report).filter(
+        Report.consultation_id == consultation_id
+    ).first()
+
     if not report:
         raise HTTPException(status_code=404, detail="Report not found")
 
     report.status = "approved"
     report.approved_by = current_user.user_id
     report.approved_at = datetime.now(timezone.utc)
+
+    db.commit()
+    db.refresh(report)
+
+    return {
+        "message": "Report approved successfully",
+        "report_id": report.report_id,
+        "status": report.status
+    }
 
 from app.services.export_service import ExportService
 from app.models.patient import Patient
